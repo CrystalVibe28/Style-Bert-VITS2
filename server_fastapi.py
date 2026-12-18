@@ -328,6 +328,17 @@ if __name__ == "__main__":
             )
         return Response(content=mp3, media_type="audio/mpeg")
 
+    @app.get("/v1/models")
+    def openai_models():
+        """OpenAI 相容的模型列表（id 即 /v1/audio/speech 的 model）"""
+        return {
+            "object": "list",
+            "data": [
+                {"id": x.name, "object": "model", "created": 0, "owned_by": "local"}
+                for x in model_holder.models_info
+            ],
+        }
+
     @app.post("/g2p")
     def g2p(text: str):
         return g2kata_tone(normalize_text(text))
