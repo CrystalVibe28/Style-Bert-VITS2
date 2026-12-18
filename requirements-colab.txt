@@ -5,6 +5,7 @@ g2p_en
 gradio>=4.32
 jieba
 librosa==0.9.2
+soxr  # transformers 偵測到 librosa 就會 import soxr，但 librosa 0.9.2 不會帶入它
 loguru
 nltk<=3.8.1
 num2words
