@@ -1,0 +1,20 @@
+# 給 Dockerfile 用（BuildKit 會優先採用 <Dockerfile 名稱>.dockerignore）；.dockerignore 仍是 Dockerfile.deploy 專用
+.git
+venv/
+.venv/
+**/__pycache__/
+Data/
+inputs/
+mos_results/
+model_assets/*/
+bert/*/*.bin
+bert/*/*.safetensors
+bert/*/*.onnx
+pretrained/*.safetensors
+pretrained_jp_extra/*.safetensors
+slm/*/*.bin
+*.wav
+*.zip
+/*.yml
+!/default_config.yml
+configs/paths.yml

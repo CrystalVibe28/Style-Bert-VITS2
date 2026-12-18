@@ -1,10 +1,11 @@
 accelerate
 cmudict
 cn2an
-faster-whisper==0.10.1
+faster-whisper>=1.1  # CUDA 12 + cuDNN 9（舊版的 ctranslate2 3.x 只支援 CUDA 11）
 g2p_en
 GPUtil
 gradio>=4.32
+huggingface_hub<1  # pyannote.audio 3.x 用到 1.0 移除的 use_auth_token
 jieba
 librosa==0.9.2
 loguru
@@ -20,14 +21,14 @@ onnxsim-prebuilt
 protobuf==4.25
 psutil
 punctuators
-pyannote.audio>=3.1.0
+pyannote.audio>=3.1.0,<4  # 4.x 改用 torchcodec 讀音訊、API 有變動，未驗證
 pyloudnorm
 pyopenjtalk-dict
 pypinyin
 pyworld-prebuilt
 stable_ts
 tensorboard
-torch<2.4
-torchaudio<2.4
-transformers
+torch>=2.8,<2.9  # P100 (sm_60)：請從 cu126 index 安裝；2.9 起 torchaudio 移除 pyannote 3.x 用到的 API
+torchaudio>=2.8,<2.9
+transformers<5  # 5.x 需要 huggingface_hub>=1，而 pyannote.audio 3.x 仍用已移除的 use_auth_token
 umap-learn

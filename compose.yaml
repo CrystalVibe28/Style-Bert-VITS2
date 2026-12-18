@@ -1,0 +1,26 @@
+# 先建置 image：docker build -t style-bert-vits2:cu126 .
+# 聲音模型放在 ./model_assets/<模型名>/（config.json、*.safetensors、style_vectors.npy）
+services:
+  sbv2:
+    image: style-bert-vits2:cu126
+    # API 伺服器（預設），文件在 http://localhost:5000/docs
+    command: ["python", "server_fastapi.py"]
+    # WebUI 改用：["python", "app.py", "--host", "0.0.0.0", "--port", "7860", "--no_autolaunch"]
+    ports:
+      - "5000:5000"
+      - "7860:7860"
+    volumes:
+      - ./model_assets:/app/model_assets
+      - ./Data:/app/Data
+      - hf-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  hf-cache:
