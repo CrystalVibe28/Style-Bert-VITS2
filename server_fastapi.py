@@ -5,10 +5,11 @@ TODO: server_editor.pyと統合する?
 
 import argparse
 import os
+import subprocess
 import sys
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from urllib.parse import unquote
 
 import GPUtil
@@ -18,6 +19,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
 from scipy.io import wavfile
 
 from config import get_config
@@ -265,6 +267,66 @@ if __name__ == "__main__":
         with BytesIO() as wavContent:
             wavfile.write(wavContent, sr, audio)
             return Response(content=wavContent.getvalue(), media_type="audio/wav")
+
+    class SpeechRequest(BaseModel):
+        model: str = Field(..., description="model_assets 下的模型名稱")
+        input: str = Field(..., min_length=1, max_length=limit)
+        voice: Optional[str] = Field(
+            None, description="speaker 名稱，省略時使用模型的第一個 speaker"
+        )
+        response_format: Literal["wav", "mp3"] = "wav"
+        speed: float = Field(1.0, ge=0.25, le=4.0)
+        # 以下為 OpenAI 規格外的擴充欄位
+        language: Languages = Languages(ln)
+        style: str = DEFAULT_STYLE
+        style_weight: float = DEFAULT_STYLE_WEIGHT
+
+    @app.post("/v1/audio/speech")
+    async def openai_speech(req: SpeechRequest):
+        """OpenAI 相容的 TTS 端點（voice = speaker、speed = 1 / length）"""
+        model_ids = [
+            i for i, x in enumerate(model_holder.models_info) if x.name == req.model
+        ]
+        if len(model_ids) != 1:
+            raise_validation_error(f"model={req.model} not found", "model")
+        model = loaded_models[model_ids[0]]
+        if req.voice is None:
+            speaker_id = next(iter(model.id2spk))
+        elif req.voice in model.spk2id:
+            speaker_id = model.spk2id[req.voice]
+        else:
+            raise_validation_error(f"voice={req.voice} not found", "voice")
+        if req.style not in model.style2id:
+            raise_validation_error(f"style={req.style} not found", "style")
+
+        sr, audio = model.infer(
+            text=req.input,
+            language=req.language,
+            speaker_id=speaker_id,
+            length=1.0 / req.speed,
+            line_split=DEFAULT_LINE_SPLIT,
+            style=req.style,
+            style_weight=req.style_weight,
+        )
+        with BytesIO() as wavContent:
+            wavfile.write(wavContent, sr, audio)
+            wav = wavContent.getvalue()
+        if req.response_format == "wav":
+            return Response(content=wav, media_type="audio/wav")
+        try:
+            mp3 = subprocess.run(
+                ["ffmpeg", "-loglevel", "error", "-f", "wav", "-i", "pipe:0"]
+                + ["-f", "mp3", "pipe:1"],
+                input=wav,
+                capture_output=True,
+                check=True,
+            ).stdout
+        except (FileNotFoundError, subprocess.CalledProcessError) as e:
+            logger.error(f"ffmpeg mp3 encoding failed: {e}")
+            raise HTTPException(
+                status_code=500, detail="mp3 encoding requires ffmpeg"
+            )
+        return Response(content=mp3, media_type="audio/mpeg")
 
     @app.post("/g2p")
     def g2p(text: str):
