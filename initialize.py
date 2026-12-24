@@ -9,10 +9,12 @@ from huggingface_hub import hf_hub_download
 from style_bert_vits2.logging import logger
 
 
-def download_bert_models():
+def download_bert_models(skip_onnx: bool = False):
     with open("bert/bert_models.json", encoding="utf-8") as fp:
         models = json.load(fp)
     for k, v in models.items():
+        if skip_onnx and k.endswith("-onnx"):
+            continue
         local_path = Path("bert").joinpath(k)
         for file in v["files"]:
             if not Path(local_path).joinpath(file).exists():
@@ -101,6 +103,11 @@ def main():
     parser.add_argument("--skip_default_models", action="store_true")
     parser.add_argument("--only_infer", action="store_true")
     parser.add_argument(
+        "--skip_onnx_bert",
+        action="store_true",
+        help="Skip ONNX BERT models (only needed for .onnx voice models)",
+    )
+    parser.add_argument(
         "--dataset_root",
         type=str,
         help="Dataset root path (default: Data)",
@@ -114,7 +121,7 @@ def main():
     )
     args = parser.parse_args()
 
-    download_bert_models()
+    download_bert_models(skip_onnx=args.skip_onnx_bert)
 
     if not args.skip_default_models:
         download_default_models()
