@@ -1,4 +1,4 @@
-# GPU 推論用（Tesla P100 / sm_60 驗證目標）。建置：docker build -t docker.home.arpa/dogoin/style-bert-vits2:cu126 .
+# GPU 推論用（Tesla P100 / sm_60 驗證目標）。建置：docker build -t style-bert-vits2:cu126 .
 # PyTorch 2.8 的 cu126 wheel 仍含 sm_60；cu128 以上已移除 Pascal，所以 torch 必須從 cu126 index 安裝。
 # host 只需 NVIDIA 驅動（580 系列以前）與 NVIDIA Container Toolkit，CUDA runtime 由 pip 的 nvidia-* 套件提供。
 

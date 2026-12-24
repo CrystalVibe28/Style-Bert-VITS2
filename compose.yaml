@@ -1,8 +1,8 @@
-# image 從私有 registry 拉取；自行建置：docker build -t docker.home.arpa/dogoin/style-bert-vits2:cu126 .
+# 先建置 image：docker build -t style-bert-vits2:cu126 .
 # 聲音模型放在 ./model_assets/<模型名>/（config.json、*.safetensors、style_vectors.npy）
 services:
   sbv2:
-    image: docker.home.arpa/dogoin/style-bert-vits2:cu126
+    image: style-bert-vits2:cu126
     # API 伺服器（預設），文件在 http://localhost:5000/docs
     command: ["python", "server_fastapi.py"]
     # WebUI 改用：["python", "app.py", "--host", "0.0.0.0", "--port", "7860", "--no_autolaunch"]
